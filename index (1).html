@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>施工吊桿長度計算器</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --blue: #1a3de8;
+    --blue-dark: #1230b0;
+    --blue-light: #4a6eff;
+    --accent: #e8c200;
+    --accent-dark: #b89500;
+    --bg: #e8edf5;
+    --panel-bg: rgba(255,255,255,0.94);
+    --text: #1a2040;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  header {
+    width: 100%;
+    background: var(--blue-dark);
+    color: #fff;
+    text-align: center;
+    padding: 14px 0 12px;
+    letter-spacing: 0.12em;
+    font-size: clamp(1.05rem, 4vw, 1.5rem);
+    font-weight: 900;
+    box-shadow: 0 4px 18px rgba(30,60,180,0.28);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header span { color: var(--accent); }
+
+  .main-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 14px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(30,60,180,0.12);
+    padding: 18px 18px 16px;
+    flex: 1 1 260px;
+    max-width: 340px;
+    border: 1.5px solid rgba(100,140,220,0.2);
+  }
+
+  .panel h2 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--blue-dark);
+    margin-bottom: 16px;
+    border-bottom: 2px solid var(--blue);
+    padding-bottom: 7px;
+    letter-spacing: 0.06em;
+  }
+
+  .slider-group { margin-bottom: 16px; }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .slider-label .name { font-size: 0.88rem; font-weight: 700; color: var(--blue-dark); }
+  .slider-label .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.98rem; font-weight: 700;
+    background: var(--blue); color: #fff;
+    border-radius: 6px; padding: 2px 10px;
+    min-width: 68px; text-align: center;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 10px;
+    border-radius: 6px; outline: none;
+    cursor: pointer; touch-action: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--blue-dark); border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(30,60,180,0.4);
+    cursor: pointer; transition: transform 0.12s;
+  }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+  input[type=range]::-moz-range-thumb {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--blue-dark); border: 3px solid #fff;
+  }
+
+  .result-box {
+    background: linear-gradient(135deg, var(--accent) 0%, #ffe566 100%);
+    border-radius: 12px; padding: 13px 16px; margin-top: 6px;
+    box-shadow: 0 3px 12px rgba(184,149,0,0.22);
+  }
+  .result-box .result-label {
+    font-size: 0.8rem; font-weight: 700;
+    color: var(--accent-dark); letter-spacing: 0.08em; margin-bottom: 2px;
+  }
+  .result-box .result-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(1.5rem, 5vw, 2.1rem);
+    font-weight: 900; color: var(--blue-dark);
+  }
+  .result-box .result-unit { font-size: 0.88rem; color: var(--blue-dark); font-weight: 700; }
+
+  .angle-box {
+    background: rgba(26,61,232,0.07); border-radius: 10px;
+    padding: 9px 10px; margin-top: 9px; display: flex; gap: 8px;
+  }
+  .angle-item { flex: 1; text-align: center; }
+  .angle-item .alabel { font-size: 0.7rem; color: #666; font-weight: 700; }
+  .angle-item .aval {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem; font-weight: 700; color: var(--blue-dark);
+  }
+
+  .formula-box {
+    background: rgba(30,60,180,0.05); border-radius: 8px;
+    padding: 9px 11px; margin-top: 10px;
+    font-size: 0.76rem; color: #555; line-height: 1.75;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .formula-box span { color: var(--blue-dark); font-weight: 700; }
+
+  .canvas-wrap {
+    flex: 2 1 280px;
+    background: var(--panel-bg);
+    border-radius: 14px;
+    box-shadow: 0 4px 24px rgba(30,60,180,0.12);
+    border: 1.5px solid rgba(100,140,220,0.2);
+    overflow: hidden; position: relative;
+    min-height: 240px;
+  }
+
+  canvas { display: block; width: 100%; height: auto; }
+
+  .canvas-title {
+    position: absolute; top: 10px; left: 0; right: 0;
+    text-align: center;
+    font-size: clamp(0.8rem, 2.8vw, 1rem);
+    font-weight: 900; color: var(--blue-dark);
+    letter-spacing: 0.1em; pointer-events: none;
+    text-shadow: 0 1px 4px rgba(255,255,255,0.9);
+  }
+
+  @media (max-width: 600px) {
+    .main-layout { flex-direction: column; padding: 10px; gap: 10px; }
+    .panel { max-width: 100%; flex: none; width: 100%; }
+    .canvas-wrap { flex: none; width: 100%; min-height: 220px; }
+  }
+
+  footer {
+    text-align: center; padding: 12px 16px;
+    font-size: 0.7rem; color: #aaa; letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<header>施工<span>吊桿長度</span>計算器</header>
+
+<div class="main-layout">
+
+  <div class="panel">
+    <h2>📐 尺寸輸入</h2>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span class="name">🔵 寬度 W</span>
+        <span class="value" id="wVal">4.0 M</span>
+      </div>
+      <input type="range" id="sliderW" min="1" max="40" step="0.1" value="4">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-label">
+        <span class="name">🔵 高度 H</span>
+        <span class="value" id="hVal">3.0 M</span>
+      </div>
+      <input type="range" id="sliderH" min="1" max="40" step="0.1" value="3">
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">🟡 吊桿長度 L</div>
+      <div>
+        <span class="result-value" id="lenVal">5.00</span>
+        <span class="result-unit"> M</span>
+      </div>
+    </div>
+
+    <div class="angle-box">
+      <div class="angle-item">
+        <div class="alabel">仰角 θ</div>
+        <div class="aval" id="angleVal">—</div>
+      </div>
+      <div class="angle-item">
+        <div class="alabel">sin θ</div>
+        <div class="aval" id="sinVal">—</div>
+      </div>
+      <div class="angle-item">
+        <div class="alabel">cos θ</div>
+        <div class="aval" id="cosVal">—</div>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <span>L</span> = √( W² + H² )<br>
+      <span>θ</span> = atan2( H , W )<br>
+      <span>sin θ</span> = H / L &nbsp; <span>cos θ</span> = W / L
+    </div>
+  </div>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas-title">施工吊桿長度示意圖</div>
+    <canvas id="diagram"></canvas>
+  </div>
+
+</div>
+
+<div style="max-width:1100px;margin:0 auto;padding:0 14px 14px;">
+  <a href="https://car-pricing-app.vercel.app" target="_blank" rel="noopener noreferrer"
+    style="
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      background:rgba(26,61,232,0.07);
+      border:1.5px solid rgba(100,140,220,0.3);
+      border-radius:14px;
+      padding:16px 22px;
+      text-decoration:none;
+      color:var(--text);
+      transition:all 0.2s ease;
+      box-shadow:0 2px 12px rgba(30,60,180,0.08);
+    "
+    onmouseover="this.style.background='rgba(26,61,232,0.14)';this.style.borderColor='rgba(26,61,232,0.5)';this.style.boxShadow='0 4px 20px rgba(30,60,180,0.18)'"
+    onmouseout="this.style.background='rgba(26,61,232,0.07)';this.style.borderColor='rgba(100,140,220,0.3)';this.style.boxShadow='0 2px 12px rgba(30,60,180,0.08)'"
+  >
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span style="font-size:26px;">🏗️</span>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--blue-dark);margin-bottom:3px;">鴻德起重・即時計價系統</div>
+        <div style="font-size:11px;color:#888;letter-spacing:0.04em;">吊卡・13噸吊車・高空作業車 租賃報價</div>
+      </div>
+    </div>
+    <span style="font-size:18px;color:var(--blue);opacity:0.6;">↗</span>
+  </a>
+</div>
+
+<footer>單位：公尺（M）｜格線 1 格 = 1 M（自動縮放至 40M）｜三角函數即時計算</footer>
+
+<script>
+const canvas  = document.getElementById('diagram');
+const ctx     = canvas.getContext('2d');
+const sliderW = document.getElementById('sliderW');
+const sliderH = document.getElementById('sliderH');
+
+function fmt(v){ return v.toFixed(1)+' M'; }
+
+function updateFill(el){
+  const pct = ((el.value - el.min)/(el.max - el.min))*100;
+  el.style.background =
+    `linear-gradient(to right,#1230b0 0%,#4a6eff ${pct}%,#c8d4f8 ${pct}%,#c8d4f8 100%)`;
+}
+
+function draw(){
+  const W = parseFloat(sliderW.value);
+  const H = parseFloat(sliderH.value);
+  const L = Math.sqrt(W*W + H*H);
+  const theta    = Math.atan2(H, W);
+  const thetaDeg = (theta*180/Math.PI).toFixed(1);
+
+  updateFill(sliderW); updateFill(sliderH);
+
+  document.getElementById('wVal').textContent     = fmt(W);
+  document.getElementById('hVal').textContent     = fmt(H);
+  document.getElementById('lenVal').textContent   = L.toFixed(2);
+  document.getElementById('angleVal').textContent = thetaDeg+'°';
+  document.getElementById('sinVal').textContent   = (H/L).toFixed(3);
+  document.getElementById('cosVal').textContent   = (W/L).toFixed(3);
+
+  /* ── 畫布尺寸 ── */
+  const dpr   = window.devicePixelRatio || 1;
+  const wrap  = canvas.parentElement;
+  const cssW  = wrap.clientWidth;
+  const isMob = cssW < 440;
+
+  /* 邊距：左下原點位置、右側高度文字空間 */
+  const ML = isMob ? 30 : 46;   /* margin left  */
+  const MB = isMob ? 28 : 42;   /* margin bottom */
+  const MT = isMob ? 38 : 52;   /* margin top (標題) */
+  const MR = isMob ? 36 : 50;   /* margin right (高度文字) */
+
+  /* GP = 每公尺對應像素，由寬度撐滿決定，高度自適應 */
+  const GP = Math.max(5, Math.min(
+    (cssW - ML - MR) / (W + 0.5),
+    isMob ? 36 : 55
+  ));
+
+  const cssH = MT + H*GP + MB + (isMob ? 18 : 24);
+
+  canvas.width  = cssW * dpr;
+  canvas.height = cssH * dpr;
+  canvas.style.width  = cssW+'px';
+  canvas.style.height = cssH+'px';
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.scale(dpr, dpr);
+
+  /* ── 背景 ── */
+  ctx.fillStyle = '#e8edf5';
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  /* ── 格線（對齊圖形原點） ── */
+  const ox = ML;          /* 圖形原點 x */
+  const oy = cssH - MB;   /* 圖形原點 y */
+
+  /* 以原點為基準，向上下左右延伸格線 */
+  ctx.setLineDash([]);
+
+  /* minor */
+  ctx.strokeStyle = 'rgba(100,140,200,0.16)';
+  ctx.lineWidth = 0.6;
+  /* 向右 */
+  for(let n=0; ox+n*GP <= cssW+GP; n++){
+    const x = ox + n*GP;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cssH); ctx.stroke();
+  }
+  /* 向左 */
+  for(let n=1; ox-n*GP >= -GP; n++){
+    const x = ox - n*GP;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cssH); ctx.stroke();
+  }
+  /* 向下 */
+  for(let n=0; oy+n*GP <= cssH+GP; n++){
+    const y = oy + n*GP;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cssW,y); ctx.stroke();
+  }
+  /* 向上 */
+  for(let n=1; oy-n*GP >= -GP; n++){
+    const y = oy - n*GP;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cssW,y); ctx.stroke();
+  }
+
+  /* major（每5格）*/
+  ctx.strokeStyle = 'rgba(80,120,190,0.26)';
+  ctx.lineWidth = 1.0;
+  for(let n=0; ox+n*GP <= cssW+GP; n++) if(n%5===0){
+    const x=ox+n*GP; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cssH); ctx.stroke();
+  }
+  for(let n=1; ox-n*GP >= -GP; n++) if(n%5===0){
+    const x=ox-n*GP; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,cssH); ctx.stroke();
+  }
+  for(let n=0; oy+n*GP <= cssH+GP; n++) if(n%5===0){
+    const y=oy+n*GP; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cssW,y); ctx.stroke();
+  }
+  for(let n=1; oy-n*GP >= -GP; n++) if(n%5===0){
+    const y=oy-n*GP; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cssW,y); ctx.stroke();
+  }
+
+  /* ── 圖形座標 ── */
+  const px = ox;           /* 左下 */
+  const py = oy;
+  const ex = ox + W*GP;    /* 右下 */
+  const ty = oy - H*GP;    /* 右上 */
+
+  const BAR = Math.max(4, GP*0.48);
+  const jS  = Math.max(3, GP*0.26);
+
+  /* 水平桿 */
+  ctx.fillStyle = '#1a3de8';
+  ctx.beginPath();
+  ctx.roundRect(px, py-BAR/2, ex-px, BAR, 3);
+  ctx.fill();
+  /* 接頭 */
+  ctx.fillStyle = '#6b2b0a';
+  ctx.beginPath();
+  ctx.roundRect((px+ex)/2-jS/2, py-jS/2, jS, jS*0.85, 2);
+  ctx.fill();
+
+  /* 垂直桿 */
+  ctx.fillStyle = '#1a3de8';
+  ctx.beginPath();
+  ctx.roundRect(ex-BAR/2, ty, BAR, py-ty, 3);
+  ctx.fill();
+  /* 接頭 */
+  ctx.fillStyle = '#6b2b0a';
+  ctx.beginPath();
+  ctx.roundRect(ex-jS*0.45, (py+ty)/2-jS/2, jS*0.9, jS, 2);
+  ctx.fill();
+
+  /* ── 斜桿 ── */
+  ctx.save();
+  ctx.strokeStyle = '#e84040';
+  ctx.lineWidth = Math.max(2, GP*0.065);
+  ctx.setLineDash([GP*0.3, GP*0.16]);
+  ctx.shadowColor = 'rgba(232,64,64,0.25)';
+  ctx.shadowBlur  = 5;
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(ex,ty); ctx.stroke();
+  ctx.restore();
+
+  /* 黃色標籤 */
+  const midX  = (px+ex)/2;
+  const midY  = (py+ty)/2;
+  const ang   = Math.atan2(ty-py, ex-px);
+  const fSz   = Math.max(8, Math.min(13, GP*0.23));
+  const lbl   = `吊桿長 ${L.toFixed(2)} M`;
+
+  ctx.save();
+  ctx.translate(midX, midY);
+  ctx.rotate(ang);
+  ctx.font = `bold ${fSz}px 'Noto Sans TC',sans-serif`;
+  const tw = ctx.measureText(lbl).width + 12;
+  const bH = fSz + 9;
+  ctx.fillStyle   = '#ffe600';
+  ctx.strokeStyle = '#b89500';
+  ctx.lineWidth   = 1.2;
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.roundRect(-tw/2, -bH-4, tw, bH, 4);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle    = '#1230b0';
+  ctx.textAlign    = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(lbl, 0, -bH/2-4);
+  ctx.restore();
+
+  /* ── 標註文字 ── */
+  const dF = `bold ${Math.max(9,Math.min(12,GP*0.22))}px 'Noto Sans TC'`;
+  ctx.font      = dF;
+  ctx.fillStyle = '#1230b0';
+  ctx.setLineDash([]);
+
+  ctx.textAlign = 'center';
+  ctx.fillText(`寬度 ${W.toFixed(1)} M`, (px+ex)/2, py+BAR/2+15);
+
+  ctx.save();
+  ctx.translate(ex+BAR/2+16, (py+ty)/2);
+  ctx.rotate(Math.PI/2);
+  ctx.fillText(`高度 ${H.toFixed(1)} M`, 0, 0);
+  ctx.restore();
+
+  /* ── 角度弧 ── */
+  const arcR = Math.max(12, GP*0.6);
+  ctx.strokeStyle = '#e84040';
+  ctx.lineWidth   = 1.4;
+  ctx.beginPath(); ctx.arc(px, py, arcR, -theta, 0); ctx.stroke();
+
+  ctx.fillStyle = '#e84040';
+  ctx.font = `bold ${Math.max(8,Math.min(11,GP*0.19))}px 'JetBrains Mono'`;
+  ctx.textAlign = 'left';
+  ctx.fillText(`θ=${thetaDeg}°`, px+arcR+4, py-arcR*0.25);
+}
+
+sliderW.addEventListener('input', draw);
+sliderH.addEventListener('input', draw);
+window.addEventListener('resize', draw);
+updateFill(sliderW); updateFill(sliderH);
+draw();
+
+if(window.ResizeObserver){
+  new ResizeObserver(draw).observe(document.getElementById('canvasWrap'));
+}
+</script>
+</body>
+</html>
